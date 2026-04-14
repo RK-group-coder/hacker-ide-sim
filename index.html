@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>Antigravity | AI Coding Session</title>
+<style>
+/* ================================================
+   RESET & GLOBALS
+================================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  background: #1e1e1e;
+  color: #ccc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+/* ================================================
+   TITLE BAR
+================================================ */
+#titlebar {
+  height: 30px;
+  background: #323232;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  gap: 2px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #111;
+}
+
+.tb-menu { padding: 3px 10px; color: #ccc; font-size: 12px; border-radius: 4px; cursor: pointer; }
+.tb-menu:hover { background: rgba(255,255,255,0.1); }
+
+#tb-title {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #999;
+}
+
+#tb-right {
+  font-size: 11px;
+  color: #aaa;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ================================================
+   MAIN ROW
+================================================ */
+#main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ================================================
+   ACTIVITY BAR
+================================================ */
+#activity-bar {
+  width: 48px;
+  background: #333;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  gap: 14px;
+  flex-shrink: 0;
+  border-right: 1px solid #252525;
+}
+
+.ab-icon {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 5px;
+  color: #858585;
+  font-size: 20px;
+  cursor: pointer;
+}
+.ab-icon:hover { color: #fff; }
+.ab-icon.active { color: #fff; box-shadow: -2px 0 0 #fff inset; }
+.ab-icon.bottom { margin-top: auto; margin-bottom: 10px; }
+
+/* ================================================
+   FILE EXPLORER
+================================================ */
+#explorer {
+  width: 230px;
+  background: #252526;
+  border-right: 1px solid #1e1e1e;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ex-title {
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #bbb;
+  letter-spacing: 0.8px;
+}
+
+#file-tree {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.tree-row {
+  padding: 3px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #bbb;
+  white-space: nowrap;
+}
+.tree-row:hover { background: rgba(255,255,255,0.06); }
+.tree-row.active { background: #37373d; color: #fff; }
+.tree-row.folder { color: #ddd; font-weight: 500; }
+.tree-row.indent { padding-left: 28px; }
+.tree-row.indent2 { padding-left: 42px; }
+
+.ex-sep { height: 1px; background: #333; margin: 4px 0; }
+
+/* File icons — colored squares mimicking VS Code Material Icons */
+.fi {
+  display: inline-block;
+  width: 13px; height: 13px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  margin-right: 2px;
+  position: relative;
+  top: -1px;
+}
+.fi-tsx  { background: #1a7dd4; }          /* React blue */
+.fi-ts   { background: #1a7dd4; }          /* TypeScript blue */
+.fi-js   { background: #e8c33d; }          /* JS yellow */
+.fi-css  { background: #6baff6; }          /* CSS light blue */
+.fi-json { background: #e8c33d; }          /* JSON yellow */
+.fi-html { background: #e3663a; }          /* HTML orange */
+.fi-md   { background: #7c9bb5; }          /* Markdown slate */
+.fi-img  { background: #a78bfa; }          /* Image purple */
+.fi-cfg  { background: #6b7280; }          /* Config gray */
+.fi-sh   { background: #3fb950; }          /* Shell green */
+.fi-txt  { background: #9ca3af; }          /* Text light gray */
+.fi-git  { background: #f97316; }          /* Git orange */
+
+/* ================================================
+   EDITOR ZONE
+================================================ */
+#editor-zone {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Tabs */
+#tabs {
+  height: 36px;
+  background: #2d2d2d;
+  display: flex;
+  border-bottom: 1px solid #252525;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.editor-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 12px;
+  color: #888;
+  background: #2d2d2d;
+  border-right: 1px solid #1e1e1e;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.editor-tab.active {
+  background: #1e1e1e;
+  color: #fff;
+  border-top: 1px solid #2f81f7;
+}
+
+/* Breadcrumb */
+#breadcrumb {
+  height: 22px;
+  background: #1e1e1e;
+  border-bottom: 1px solid #2a2a2a;
+  padding: 3px 14px;
+  font-size: 11.5px;
+  color: #888;
+  flex-shrink: 0;
+}
+
+/* Code Editor */
+#editor-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+
+#line-nums {
+  width: 52px;
+  padding: 12px 8px 12px 0;
+  text-align: right;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 13px;
+  color: #4e4e4e;
+  background: #1e1e1e;
+  border-right: 1px solid #2a2a2a;
+  overflow: hidden;
+  flex-shrink: 0;
+  line-height: 1.55;
+}
+
+#code-area {
+  flex: 1;
+  padding: 12px 0 12px 20px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-y: auto;
+  overflow-x: auto;
+  white-space: pre;
+  background: #1e1e1e;
+}
+
+/* Syntax highlighting */
+.kw  { color: #569cd6; }
+.fn  { color: #dcdcaa; }
+.str { color: #ce9178; }
+.cm  { color: #6a9955; font-style: italic; }
+.num { color: #b5cea8; }
+.typ { color: #4ec9b0; }
+.var { color: #9cdcfe; }
+.pun { color: #d4d4d4; }
+
+.cursor {
+  display: inline-block;
+  width: 7px; height: 14px;
+  background: #528bff;
+  vertical-align: text-bottom;
+  animation: blink 0.85s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ================================================
+   CMD FLOATING WINDOW
+================================================ */
+#cmd-win {
+  position: absolute;
+  top: 40px;
+  right: 16px;
+  width: 480px;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  box-shadow: 0 16px 50px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
+  display: none;
+  z-index: 999;
+  overflow: hidden;
+}
+
+#cmd-titlebar {
+  background: #161b22;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid #30363d;
+}
+
+.cmd-dot { width: 12px; height: 12px; border-radius: 50%; }
+.cmd-dot.r { background: #ff5f57; }
+.cmd-dot.y { background: #ffbd2e; }
+.cmd-dot.g { background: #28ca41; }
+#cmd-label { font-size: 11px; color: #8b949e; margin-left: 4px; font-family: -apple-system, sans-serif; }
+
+#cmd-body {
+  padding: 14px 16px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+  color: #c9d1d9;
+  min-height: 140px;
+  max-height: 280px;
+  overflow-y: auto;
+  line-height: 1.65;
+  background: #0d1117;
+}
+
+#cmd-footer {
+  background: #161b22;
+  border-top: 1px solid #30363d;
+  padding: 7px 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  font-size: 11px;
+}
+#cmd-footer .al { color: #58a6ff; cursor: pointer; }
+#cmd-footer .ca { color: #8b949e; cursor: pointer; }
+#cmd-footer .ca:hover { color: #fff; }
+
+/* ================================================
+   RIGHT PANEL — Full Terminal
+================================================ */
+#right-panel {
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #252525;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #0c0c0c;
+}
+
+#term-tabs {
+  height: 30px;
+  background: #1c1c1c;
+  border-bottom: 1px solid #252525;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 18px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.t-tab { color: #666; cursor: pointer; padding: 3px 0; }
+.t-tab.on { color: #ddd; border-bottom: 1px solid #2f81f7; }
+#term-ctrl { margin-left: auto; color: #666; font-size: 12px; display:flex; gap:4px; }
+
+/* Instance tabs (crazy-work / node server) */
+#term-instances {
+  height: 28px;
+  background: #141414;
+  border-bottom: 1px solid #252525;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.t-instance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 100%;
+  font-size: 11.5px;
+  color: #666;
+  border-right: 1px solid #252525;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.t-instance:hover { background: rgba(255,255,255,0.04); }
+.t-instance.active { background: #0c0c0c; color: #ccc; }
+.t-inst-icon { font-size: 10px; }
+.t-inst-close { font-size: 10px; color: #555; margin-left: 4px; }
+.t-inst-close:hover { color: #fff; }
+
+#term-body {
+  flex: 1;
+  padding: 10px 14px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12.5px;
+  overflow-y: auto;
+  line-height: 1.7;
+  background: #0c0c0c;
+}
+
+.tl { margin-bottom: 1px; word-break: break-all; }
+.tl.ok  { color: #3fb950; }
+.tl.inf { color: #7daeff; }
+.tl.wrn { color: #e3b341; }
+.tl.dim { color: #4e4e4e; }
+.tl.err { color: #f85149; }
+.tl.cmd { color: #e6edf3; }
+
+@keyframes fadein { from { opacity:0; transform:translateY(4px);} to { opacity:1;} }
+
+/* ================================================
+   STATUS BAR
+================================================ */
+#statusbar {
+  height: 24px;
+  background: #1f1f1f;
+  border-top: 1px solid #333;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 11px;
+  color: #888;
+  gap: 16px;
+  flex-shrink: 0;
+}
+#statusbar .right { margin-left: auto; display: flex; gap: 16px; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #424242; border-radius: 3px; }
+
+/* ================================================
+   ACTIVE LINE HIGHLIGHT
+================================================ */
+.code-line-active {
+  background: rgba(255,255,255,0.04);
+  border-left: 2px solid #528bff;
+}
+
+/* ================================================
+   GIT GUTTER BARS
+================================================ */
+.gutter-add  { color: #3fb950; font-size:10px; padding-right:2px; }
+.gutter-mod  { color: #e3b341; font-size:10px; padding-right:2px; }
+
+/* ================================================
+   INTELLISENSE DROPDOWN
+================================================ */
+#intellisense {
+  display: none;
+  position: absolute;
+  z-index: 200;
+  background: #252526;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  min-width: 260px;
+  max-width: 380px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 12px;
+  overflow: hidden;
+}
+.is-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  gap: 8px;
+  cursor: pointer;
+  color: #ccc;
+}
+.is-item.selected { background: #094771; color: #fff; }
+.is-item:hover { background: #2a2d2e; }
+.is-icon {
+  width: 16px; height: 16px;
+  border-radius: 3px;
+  font-size: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-weight: bold;
+}
+.is-icon.fn  { background: #b180d7; color: #fff; }
+.is-icon.kw  { background: #4fc1ff; color: #1e1e1e; }
+.is-icon.var { background: #4ec9b0; color: #1e1e1e; }
+.is-icon.cls { background: #e8c33d; color: #1e1e1e; }
+.is-label { flex: 1; }
+.is-type  { color: #666; font-size: 11px; }
+
+/* ================================================
+   COPILOT GHOST TEXT
+================================================ */
+.ghost-text {
+  color: #555;
+  font-style: normal;
+  pointer-events: none;
+}
+
+/* ================================================
+   NOTIFICATION TOAST
+================================================ */
+#toast-container {
+  position: fixed;
+  bottom: 36px;
+  right: 16px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: #252526;
+  border: 1px solid #454545;
+  border-left: 3px solid #528bff;
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-width: 280px;
+  max-width: 360px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  font-size: 12px;
+  color: #ccc;
+  animation: slideInToast 0.25s ease;
+  opacity: 1;
+  transition: opacity 0.4s ease;
+  pointer-events: auto;
+}
+.toast.warn  { border-left-color: #e3b341; }
+.toast.error { border-left-color: #f85149; }
+.toast.ok    { border-left-color: #3fb950; }
+.toast-title { font-weight: 600; margin-bottom: 2px; color: #e6edf3; font-size: 12px; }
+.toast-body  { color: #888; font-size: 11px; }
+@keyframes slideInToast {
+  from { opacity:0; transform: translateX(20px); }
+  to   { opacity:1; transform: translateX(0); }
+}
+
+/* ================================================
+   MINIMAP
+================================================ */
+#minimap {
+  width: 68px;
+  background: #1e1e1e;
+  border-left: 1px solid #2a2a2a;
+  overflow: hidden;
+  flex-shrink: 0;
+  opacity: 0.6;
+  position: relative;
+}
+#minimap-canvas {
+  width: 100%;
+  padding: 12px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6px;
+}
+.mm-line {
+  height: 2px;
+  border-radius: 1px;
+  opacity: 0.6;
+}
+
+/* ================================================
+   SIGNATURE TOOLTIP
+================================================ */
+#sig-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 300;
+  background: #252526;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  padding: 6px 10px;
+  max-width: 460px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.55);
+  font-family: 'Consolas','Courier New',monospace;
+  font-size: 12px;
+  color: #ccc;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.sig-name  { color: #dcdcaa; }
+.sig-param { color: #9cdcfe; }
+.sig-type  { color: #4ec9b0; }
+.sig-act   { color: #fff; background: rgba(255,255,255,0.1); border-radius: 2px; padding: 0 2px; }
+.sig-doc   { color: #6a9955; font-size: 11px; margin-top: 3px; }
+
+/* ================================================
+   ERROR SQUIGGLE + QUICK FIX
+================================================ */
+.sq-err {
+  text-decoration: underline wavy #f85149;
+  text-decoration-skip-ink: none;
+}
+#quickfix {
+  display: none;
+  position: absolute;
+  z-index: 250;
+  background: #1e1e1e;
+  border: 1px solid #3fb950;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+  cursor: pointer;
+  color: #ccc;
+  white-space: nowrap;
+}
+#quickfix::before { content: '💡 '; }
+
+/* ================================================
+   PROGRESS BAR
+================================================ */
+#progress-bar {
+  display: none;
+  position: fixed;
+  top: 30px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 9999;
+  background: transparent;
+}
+#progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #528bff, #3fb950, #e3b341);
+  transition: width 0.15s ease;
+  box-shadow: 0 0 6px #528bff;
+}
+
+/* ================================================
+   TOOL WINDOW SPECIALS (API, DB, MONITOR)
+================================================ */
+.tw-api-method { color: #3fb950; font-weight: bold; margin-right: 6px; }
+.tw-api-url    { color: #dcdcaa; }
+.tw-json-key   { color: #9cdcfe; }
+.tw-json-val   { color: #ce9178; }
+
+.tw-db-table { width: 100%; border-collapse: collapse; font-size: 11px; color: #ccc; }
+.tw-db-table th { text-align: left; padding: 4px; border-bottom: 1px solid #333; color: #888; }
+.tw-db-table td { padding: 4px; border-bottom: 1px solid #222; }
+
+.tw-mon-graph { display: flex; align-items: flex-end; gap: 2px; height: 60px; margin-top: 10px; border-bottom: 1px solid #444; }
+.tw-mon-bar { width: 8px; background: #528bff; min-height: 4px; animation: monGrow 1.5s infinite alternate ease-in-out; }
+@keyframes monGrow { from { height: 10%; } to { height: 90%; } }
+
+/* ================================================
+   QUICK OPEN (Ctrl+P)
+================================================ */
+#quick-open {
+  display: none;
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  background: #252526;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+  border: 1px solid #454545;
+  z-index: 10000;
+  overflow: hidden;
+  animation: slideDownIn 0.2s ease-out;
+}
+@keyframes slideDownIn { from { opacity:0; top:60px; } to { opacity:1; top:80px; } }
+
+#qo-input-container {
+  padding: 10px;
+  background: #333;
+}
+#qo-input {
+  width: 100%;
+  background: #3c3c3c;
+  border: 1px solid #0078d4;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #ccc;
+  outline: none;
+}
+#qo-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.qo-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  gap: 12px;
+  cursor: pointer;
+}
+.qo-item.selected { background: #094771; }
+.qo-name { font-size: 13px; color: #fff; flex: 1; }
+.qo-path { font-size: 11px; color: #888; }
+
+</style>
+</head>
+<body>
+
+<!-- TITLE BAR -->
+<div id="titlebar">
+  <span class="tb-menu">File</span>
+  <span class="tb-menu">Edit</span>
+  <span class="tb-menu">Selection</span>
+  <span class="tb-menu">View</span>
+  <span class="tb-menu">Go</span>
+  <span class="tb-menu">Run</span>
+  <span class="tb-menu" style="color:#fff;background:rgba(255,255,255,0.1)">Terminal</span>
+  <span class="tb-menu">Help</span>
+  <div id="tb-title"></div>
+  <div id="tb-right">
+    <span>Open Agent Manager</span>
+    <span style="display:flex;gap:10px;margin-left:8px;font-size:14px;">
+      <span>⊡</span><span>❐</span><span>✕</span>
+    </span>
+  </div>
+</div>
+
+<!-- MAIN ROW -->
+<div id="main">
+
+  <!-- ACTIVITY BAR -->
+  <div id="activity-bar">
+    <div class="ab-icon active" title="Explorer">📂</div>
+    <div class="ab-icon" title="Search">🔍</div>
+    <div class="ab-icon" title="Git">⑂</div>
+    <div class="ab-icon" title="Run">▷</div>
+    <div class="ab-icon" title="Extensions">⊞</div>
+    <div class="ab-icon bottom" title="Settings">⚙</div>
+  </div>
+
+  <!-- FILE EXPLORER -->
+  <div id="explorer">
+    <div class="ex-title">Explorer</div>
+    <div id="file-tree">
+      <!-- Root -->
+      <div class="tree-row folder" style="color:#ccc">▾ photo-calorie-ios</div>
+
+      <!-- src folder expanded -->
+      <div class="tree-row indent folder">▾ src</div>
+      <div class="tree-row indent2 active" id="tf-App"><span class="fi fi-tsx"></span> App.tsx</div>
+      <div class="tree-row indent2"><span class="fi fi-tsx"></span> index.tsx</div>
+      <div class="tree-row indent2"><span class="fi fi-tsx"></span> globals.d.ts</div>
+      <div class="tree-row indent2 folder">▾ components</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-tsx"></span> MacroGrid.tsx</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-tsx"></span> FoodCard.tsx</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-tsx"></span> UploadButton.tsx</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-css"></span> MacroGrid.module.css</div>
+      <div class="tree-row indent2 folder">▾ lib</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> supabase.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> calorie.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> types.ts</div>
+      <div class="tree-row indent2 folder">▾ hooks</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> useAnalysis.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> useAuth.ts</div>
+      <div class="tree-row indent2"><span class="fi fi-img"></span> logo.png</div>
+      <div class="tree-row indent2"><span class="fi fi-css"></span> index.css</div>
+
+      <!-- node_modules folder expanded with mixed content -->
+      <div class="tree-row indent folder">▾ node_modules</div>
+
+      <!-- .bin has real files -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ .bin</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-sh"></span> vite</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-sh"></span> eslint</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-sh"></span> tsc</div>
+
+      <!-- @babel expanded -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ @babel</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ core</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ generator</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ parser</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+
+      <!-- @types expanded with actual .d.ts files -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ @types</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▾ react</div>
+      <div class="tree-row" style="padding-left:70px"><span class="fi fi-ts"></span> index.d.ts</div>
+      <div class="tree-row" style="padding-left:70px"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▾ react-dom</div>
+      <div class="tree-row" style="padding-left:70px"><span class="fi fi-ts"></span> index.d.ts</div>
+      <div class="tree-row" style="padding-left:70px"><span class="fi fi-ts"></span> client.d.ts</div>
+
+      <!-- acorn just folder -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ acorn</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ acorn-jsx</div>
+
+      <!-- ajv with files -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ ajv</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> ajv.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> types.d.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-md"></span> README.md</div>
+
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ ansi-styles</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ argparse</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ aria-query</div>
+
+      <!-- chalk opened -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ chalk</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ source</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> index.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> index.d.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-md"></span> readme.md</div>
+
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ chokidar</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ clsx</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ color-convert</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ color-name</div>
+
+      <!-- eslint expanded -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ eslint</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ lib</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ messages</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> bin/eslint.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-md"></span> README.md</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-txt"></span> LICENSE</div>
+
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ eslint-scope</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ fast-glob</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ flatted</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ glob-parent</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ globals</div>
+
+      <!-- lodash with many files -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ lodash</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> lodash.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> lodash.min.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> common.d.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ ms</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ nanoid</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ picocolors</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ postcss</div>
+
+      <!-- react expanded -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ react</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ cjs</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> index.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> index.d.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-md"></span> README.md</div>
+
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ react-dom</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ cjs</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> index.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> client.d.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ rollup</div>
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▸ scheduler</div>
+
+      <!-- typescript expanded -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ typescript</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ lib</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-js"></span> typescript.js</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+
+      <!-- vite expanded -->
+      <div class="tree-row" style="padding-left:42px;color:#c5963a">▾ vite</div>
+      <div class="tree-row" style="padding-left:56px;color:#c5963a">▸ dist</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-ts"></span> index.d.ts</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-md"></span> README.md</div>
+      <div class="tree-row" style="padding-left:56px"><span class="fi fi-txt"></span> LICENSE</div>
+
+      <!-- Root level files -->
+      <div class="tree-row indent" id="tf-main"><span class="fi fi-ts"></span> main.ts</div>
+      <div class="tree-row indent" id="tf-index"><span class="fi fi-html"></span> index.html</div>
+      <div class="tree-row indent" id="tf-vite"><span class="fi fi-cfg"></span> vite.config.ts</div>
+      <div class="tree-row indent"><span class="fi fi-json"></span> package.json</div>
+      <div class="tree-row indent" style="color:#777"><span class="fi fi-json"></span> package-lock.json</div>
+      <div class="tree-row indent"><span class="fi fi-json"></span> tsconfig.json</div>
+      <div class="tree-row indent" style="color:#777"><span class="fi fi-json"></span> tsconfig.node.json</div>
+      <div class="tree-row indent"><span class="fi fi-md"></span> README.md</div>
+      <div class="tree-row indent" style="color:#777"><span class="fi fi-git"></span> .gitignore</div>
+      <div class="tree-row indent" style="color:#777"><span class="fi fi-cfg"></span> .eslintrc.cjs</div>
+      <div class="tree-row indent" style="color:#777"><span class="fi fi-cfg"></span> tailwind.config.js</div>
+      <div class="tree-row indent" style="color:#777"><span class="fi fi-cfg"></span> postcss.config.js</div>
+
+      <div class="ex-sep"></div>
+      <div class="tree-row folder" style="padding-left:14px;color:#666">▸ Outline</div>
+      <div class="tree-row folder" style="padding-left:14px;color:#666">▸ Timeline</div>
+    </div>
+  </div>
+
+  <!-- EDITOR ZONE -->
+  <div id="editor-zone">
+
+    <!-- TABS -->
+    <div id="tabs">
+      <div class="editor-tab active" id="tab-main">📜 App.tsx</div>
+      <div class="editor-tab" id="tab-style">⚙ vite.config.ts</div>
+      <div class="editor-tab">📄 index.html</div>
+    </div>
+
+    <!-- BREADCRUMB -->
+    <div id="breadcrumb">photo-calorie-ios › src › <span id="bc-file">App.tsx</span></div>
+
+    <!-- CODE + LINE NUMS -->
+    <div id="editor-body">
+      <div id="line-nums"></div>
+      <div id="code-area"></div>
+      <div id="minimap"><div id="minimap-canvas"></div></div>
+      <div id="sig-tooltip"></div>
+      <div id="quickfix">Quick Fix…</div>
+
+      <!-- CMD POPUP -->
+      <div id="intellisense"></div>
+      <div id="cmd-win">
+        <div id="cmd-titlebar">
+          <div class="cmd-dot r"></div>
+          <div class="cmd-dot y"></div>
+          <div class="cmd-dot g"></div>
+          <span id="cmd-label">Running background command</span>
+        </div>
+        <div id="cmd-body"></div>
+        <div id="cmd-footer">
+          <span>2026-04-14</span>
+          <span style="flex:1"></span>
+          <span class="al">Always run</span>
+          <span class="ca">Cancel</span>
+        </div>
+      </div>
+
+      <!-- GENERIC TOOL WINDOW (Postman / DB / SysMon) -->
+      <div id="tool-win" class="cmd-win" style="display:none; position:absolute; z-index:998; width:440px; background:#1e1e1e; border:1px solid #444; border-radius:8px; box-shadow:0 20px 60px rgba(0,0,0,0.7); overflow:hidden;">
+        <div id="tw-titlebar" style="background:#252526; padding:8px 12px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #333;">
+          <div class="cmd-dot r"></div>
+          <div class="cmd-dot y"></div>
+          <div class="cmd-dot g"></div>
+          <span id="tw-label" style="font-size:11px; color:#aaa; font-family:sans-serif;">Tool</span>
+        </div>
+        <div id="tw-body" style="padding:15px; font-family:'Consolas', monospace; font-size:12px; min-height:180px; background:#1e1e1e;"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL: Full Terminal -->
+  <div id="right-panel">
+    <div id="term-tabs">
+      <span class="t-tab on">TERMINAL</span>
+      <span class="t-tab">OUTPUT</span>
+      <span class="t-tab">DEBUG CONSOLE</span>
+      <span class="t-tab">Ports</span>
+      <span id="term-ctrl">
+        <span style="margin-right:8px;cursor:pointer;">+</span>
+        <span style="margin-right:8px;cursor:pointer;">⊟</span>
+        <span style="cursor:pointer;">✕</span>
+      </span>
+    </div>
+    <!-- Instance tabs row -->
+    <div id="term-instances">
+      <div class="t-instance active" id="inst-1">
+        <span class="t-inst-icon">⚡</span>
+        <span>crazy-work</span>
+        <span class="t-inst-close">✕</span>
+      </div>
+      <div class="t-instance" id="inst-2">
+        <span class="t-inst-icon">⚡</span>
+        <span>node server</span>
+        <span class="t-inst-close">✕</span>
+      </div>
+      <span style="margin-left:auto;color:#555;padding:0 10px;cursor:pointer;font-size:16px;">+</span>
+    </div>
+    <div id="term-body"></div>
+  </div>
+
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+<!-- PROGRESS BAR -->
+<div id="progress-bar"><div id="progress-fill"></div></div>
+
+<!-- QUICK OPEN -->
+<div id="quick-open">
+  <div id="qo-input-container"><div id="qo-input"></div></div>
+  <div id="qo-list"></div>
+</div>
+
+
+<!-- STATUS BAR -->
+<div id="statusbar">
+  <span>⑂ master*</span>
+  <span>⊘ 0 &nbsp;⚠ 0</span>
+  <div class="right">
+    <span id="sb-ln">Ln 1109, Col 15</span>
+    <span>Spaces: 2</span>
+    <span>UTF-8</span>
+    <span>TypeScript JSX</span>
+    <span>Antigravity · Settings</span>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+const snippets = [
+  { file: 'App.tsx', tab: '📜 App.tsx', bc: 'App.tsx', sideId: 'tf-App', lang: 'tsx', lines: [
+    `const renderStarterLayer = () => (`,
+    `  <Input`,
+    `    type="text"`,
+    `    value={analysisResult.foodName}`,
+    `    onChange={(e) => setAnalysisResult({...analysisResult, foodName: e.target.value})}`,
+    `    className="text-4xl font-black text-white mirror-b border-b border-white/10 hover:border-primary/40 focus:border-primary focus:outline-none"`,
+    `  />`,
+    `  <div className="flex items-center gap-2">`,
+    `    <p className="text-primary font-black text-bg-primary/30 px-4 py-2 rounded-lg border border-primary/28 flex items-center gap-2">`,
+    `      <span className="animate-pulse">●</span>`,
+    `      {analysisResult.calories} KCAL`,
+    `    </p>`,
+    `    <p className="text-zinc-500 text-[80px] font-bold uppercase tracking-widest bg-zinc-300 px-3 py-2 rounded-lg">`,
+    `      Portion Estimated`,
+    `    </p>`,
+    `  </div>`,
+    ``,
+    `  {/* 2. Precision Macronutrient Grid */}`,
+    `  <div className="grid grid-cols-3 p-8">`,
+    `  [`,
+    `    { label: 'CARBS 碳水', value: analysisResult.carbon, color: 'text-white', sub: 'Energy Source' },`,
+    `    { label: 'PROTEIN 蛋白', value: analysisResult.protein, color: 'text-primary', sub: 'Muscle Support' },`,
+    `    { label: 'FATS 脂肪', value: analysisResult.fat, color: 'text-zinc-400', sub: 'Hormone Key.' },`,
+    `  ].map((macro, i) => (`,
+    `    <div key={i} className="bg-zinc-900/50 p-5 rounded-[20px] border border-white/5 flex flex-col items-center gap-1 shadow-lg">`,
+    `      <span className="text-4xl font-black tracking-tight text-primary">{macro.value}<span className="text-[15px] font-normal" style={{color:'#666'}}>g</span></span>`,
+    `      <span className="text-[10px] font-black uppercase tracking-widest">{macro.label}</span>`,
+    `    </div>`,
+    `  ))}`,
+    `  </div>`,
+    ``,
+    `  {/* 3. Detailed Ingredient Breakdown */}`,
+    `  <div className="text-zinc-300/30 p-8 border border-white/5 space-y-4">`,
+    `    <p className="text-[10px] font-medium justify-between w-2">`,
+    `      <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Breakdown / 份量新鮮</span>`,
+  ]},
+  { file: 'vite.config.ts', tab: '⚙ vite.config.ts', bc: 'vite.config.ts', sideId: 'tf-vite', lang: 'ts', lines: [
+    `import { defineConfig } from 'vite'`,
+    `import react from '@vitejs/plugin-react'`,
+    `import path from 'path'`,
+    ``,
+    `// https://vitejs.dev/config/`,
+    `export default defineConfig({`,
+    `  plugins: [react()],`,
+    `  resolve: {`,
+    `    alias: {`,
+    `      '@': path.resolve(__dirname, './src'),`,
+    `    },`,
+    `  },`,
+    `  build: {`,
+    `    outDir: 'dist',`,
+    `    sourcemap: false,`,
+    `    rollupOptions: {`,
+    `      output: {`,
+    `        manualChunks: {`,
+    `          vendor: ['react', 'react-dom'],`,
+    `        },`,
+    `      },`,
+    `    },`,
+    `  },`,
+    `  server: {`,
+    `    port: 5173,`,
+    `    host: true,`,
+    `  },`,
+    `})`,
+  ]},
+  { file: 'main.ts', tab: '📜 main.ts', bc: 'main.ts', sideId: 'tf-main', lang: 'ts', lines: [
+    `import React from 'react'`,
+    `import ReactDOM from 'react-dom/client'`,
+    `import App from './App'`,
+    `import './index.css'`,
+    ``,
+    `// Initialize Antigravity Core`,
+    `const rootElement = document.getElementById('root')!`,
+    ``,
+    `if (!rootElement) {`,
+    `  throw new Error('[FATAL] Root element not found')`,
+    `}`,
+    ``,
+    `ReactDOM.createRoot(rootElement).render(`,
+    `  <React.StrictMode>`,
+    `    <App />`,
+    `  </React.StrictMode>,`,
+    `)`,
+    ``,
+    `// Hot module replacement`,
+    `if (import.meta.hot) {`,
+    `  import.meta.hot.accept()`,
+    `}`,
+  ]},
+];
+
+const cmds = [
+  {
+    label: 'npm run build -- --mode production',
+    title: 'npm run build',
+    lines: [
+      { t: 'dim', v: '' },
+      { t: 'dim', v: '> photo-calorie-ios@1.0.0 build' },
+      { t: 'dim', v: '> vite build' },
+      { t: 'dim', v: '' },
+      { t: 'ok',  v: 'vite v5.2.0 building for production...' },
+      { t: 'ok',  v: '✓ 1847 modules transformed.' },
+      { t: 'dim', v: 'dist/index.html            0.46 kB │ gzip:  0.30 kB' },
+      { t: 'dim', v: 'dist/assets/index-B4e5f.css  24.18 kB │ gzip:  4.89 kB' },
+      { t: 'dim', v: 'dist/assets/index-C7d1a.js  342.11 kB │ gzip: 96.23 kB' },
+      { t: 'ok',  v: '✓ built in 4.23s' },
+    ]
+  },
+  {
+    label: 'git add -A && git commit -m "feat: macronutrient-grid v2"',
+    title: 'git commit',
+    lines: [
+      { t: 'dim', v: '$ git add -A' },
+      { t: 'ok',  v: '$ git commit -m "feat: macronutrient-grid v2"' },
+      { t: 'ok',  v: '[main 9f3a1bc] feat: macronutrient-grid v2' },
+      { t: 'dim', v: ' 4 files changed, 89 insertions(+), 23 deletions(-)' },
+      { t: 'dim', v: ' create mode 100644 src/components/MacroGrid.tsx' },
+      { t: 'ok',  v: '$ git push origin main' },
+      { t: 'dim', v: 'Enumerating objects: 8, done.' },
+      { t: 'dim', v: 'Counting objects: 100% (8/8), done.' },
+      { t: 'ok',  v: 'To https://github.com/user/photo-calorie-ios.git' },
+      { t: 'ok',  v: '   a1b93d4..9f3a1bc  main -> main' },
+    ]
+  },
+  {
+    label: 'vercel deploy --prod',
+    title: 'vercel deploy',
+    lines: [
+      { t: 'ok',  v: 'Vercel CLI 34.0.0' },
+      { t: 'dim', v: '🔍  Inspect: https://vercel.com/user/photo-calorie/3xQ' },
+      { t: 'dim', v: '   Building...' },
+      { t: 'dim', v: '   Installing dependencies...' },
+      { t: 'dim', v: '   Building...' },
+      { t: 'ok',  v: '✓  Build Completed in /vercel/output [21s]' },
+      { t: 'dim', v: '   Deploying outputs...' },
+      { t: 'ok',  v: '✅ Production: https://photo-calorie.vercel.app [4s]' },
+    ]
+  },
+  {
+    label: 'docker-compose up -d',
+    title: 'docker-compose',
+    lines: [
+      { t: 'dim', v: 'Creating network "app_default" with driver "bridge"' },
+      { t: 'dim', v: 'Pulling db (postgres:15)...' },
+      { t: 'ok',  v: 'latest: Pulling from library/postgres' },
+      { t: 'dim', v: 'a378f10b3218: Pull complete' },
+      { t: 'dim', v: 'b3f30b30c3a2: Pull complete' },
+      { t: 'ok',  v: 'Creating app_db_1    ... done' },
+      { t: 'ok',  v: 'Creating app_redis_1 ... done' },
+      { t: 'ok',  v: 'Creating app_api_1   ... done' },
+    ]
+  },
+  {
+    label: 'npx supabase db push',
+    title: 'supabase db push',
+    lines: [
+      { t: 'dim', v: 'Connecting to remote database...' },
+      { t: 'ok',  v: 'Running 4 migrations...' },
+      { t: 'ok',  v: '  20260401_create_meal_logs.sql     ✓' },
+      { t: 'ok',  v: '  20260403_add_rls_policies.sql     ✓' },
+      { t: 'ok',  v: '  20260410_macronutrients_table.sql ✓' },
+      { t: 'ok',  v: '  20260414_indexes.sql             ✓' },
+      { t: 'ok',  v: 'Done. Schema committed successfully.' },
+    ]
+  },
+  {
+    label: 'jest --coverage --testPathPattern=macronutrient',
+    title: 'jest --coverage',
+    lines: [
+      { t: 'dim', v: 'PASS  src/__tests__/macronutrient.test.ts' },
+      { t: 'ok',  v: '  ✓ calculates calories correctly (3ms)' },
+      { t: 'ok',  v: '  ✓ handles zero values gracefully (1ms)' },
+      { t: 'ok',  v: '  ✓ protein macro sums match (2ms)' },
+      { t: 'dim', v: '' },
+      { t: 'dim', v: 'Coverage summary:' },
+      { t: 'ok',  v: '  Statements : 94.12% ( 96/102 )' },
+      { t: 'ok',  v: '  Functions  : 100%   ( 12/12  )' },
+      { t: 'ok',  v: '  Lines      : 93.07% ( 94/101 )' },
+      { t: 'ok',  v: 'Test Suites: 1 passed, 1 total' },
+      { t: 'ok',  v: 'Tests:       3 passed, 3 total' },
+    ]
+  },
+  {
+    label: 'npx tsc --noEmit',
+    title: 'TypeScript check',
+    lines: [
+      { t: 'dim', v: 'Starting TypeScript type-check...' },
+      { t: 'dim', v: 'Found tsconfig.json at project root.' },
+      { t: 'ok',  v: 'Checking 47 source files...' },
+      { t: 'ok',  v: 'No errors found. ✓' },
+    ]
+  },
+  {
+    label: 'npx eslint src/ --ext .ts,.tsx --fix',
+    title: 'eslint --fix',
+    lines: [
+      { t: 'dim', v: 'Scanning 23 files...' },
+      { t: 'wrn', v: 'Warning: 2 auto-fixable problems found.' },
+      { t: 'wrn', v: '  src/App.tsx:42  —  no-unused-vars [fixed]' },
+      { t: 'wrn', v: '  src/utils.ts:17 —  prefer-const   [fixed]' },
+      { t: 'ok',  v: '✓ Lint complete. 0 remaining errors.' },
+    ]
+  },
+];
+
+const termLines = [
+  { c: 'inf', t: '> npx -y http-server ./ -p 5500' },
+  { c: 'ok',  t: 'Starting up http-server, serving ./' },
+  { c: 'ok',  t: 'Available on: http://127.0.0.1:5500' },
+  { c: 'inf', t: '> Checking process health... [pid: 18492]' },
+  { c: 'ok',  t: 'All modules loaded. Memory: 124MB / 512MB' },
+  { c: 'inf', t: '> git status --short' },
+  { c: 'wrn', t: 'M  src/App.tsx' },
+  { c: 'wrn', t: 'M  style.css' },
+  { c: 'inf', t: '> npm run lint' },
+  { c: 'ok',  t: '✓  0 errors, 0 warnings' },
+  { c: 'inf', t: '> Verifying DB connection...' },
+  { c: 'ok',  t: 'Connection pool: 5/10 active threads' },
+  { c: 'inf', t: '> Running tests (12 suites)...' },
+  { c: 'ok',  t: 'Tests: 12 passed, 12 total [4.3s]' },
+  { c: 'inf', t: '> docker ps | grep app' },
+  { c: 'ok',  t: 'app_container  Up 4h  0.0.0.0:3000->3000/tcp' },
+  { c: 'wrn', t: 'WARN: CPU 68% — optimizer engaged' },
+  { c: 'inf', t: '> Reconciling state diff...' },
+  { c: 'ok',  t: 'State sync complete. 0 conflicts.' },
+];
+
+const aiSteps = [
+  'Analyzing component structure and prop types...',
+  'Correcting the PhotoCalorie macronutrient layout.',
+  'Implementing Precision Macronutrient Grid v2.',
+  'Verifying Supabase RLS policies for meal_logs.',
+  'Running TypeScript strict-mode checks...',
+  'Generating production build — vercel deploy --prod.',
+  'Syncing remote config. Restarting edge functions.',
+  'Final check: 0 lint errors, 0 type errors.',
+  'Refactoring renderStarterLayer helper function.',
+  'Optimizing bundle size with manual chunks config.',
+];
+
+// ============================================================
+//  ENGINE
+// ============================================================
+const codeArea = document.getElementById('code-area');
+const lineNums  = document.getElementById('line-nums');
+const termBody  = document.getElementById('term-body');
+const cmdWin    = document.getElementById('cmd-win');
+const cmdBody   = document.getElementById('cmd-body');
+const cmdLabel  = document.getElementById('cmd-label');
+const aiDynamic = document.getElementById('ai-dynamic');
+
+let lineCount = 1109;
+let snippetIdx = 0;
+let termIdx = 0;
+let aiIdx = 0;
+let lnDisplay = 1109;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// --- TERMINAL ---
+function addTerm(cls, text) {
+  const d = document.createElement('div');
+  d.className = `tl ${cls}`;
+  d.textContent = text;
+  termBody.appendChild(d);
+  termBody.scrollTop = termBody.scrollHeight;
+  while (termBody.children.length > 80) termBody.removeChild(termBody.firstChild);
+}
+
+// --- STATUS BAR LN ---
+function updateLn() {
+  lnDisplay = lineCount + Math.floor(Math.random() * 3 - 1);
+  const col = Math.floor(Math.random() * 50) + 1;
+  document.getElementById('sb-ln').textContent = `Ln ${lnDisplay}, Col ${col}`;
+}
+
+// --- CMD POPUP (random position + rich content) ---
+async function showCmd() {
+  const cmd = cmds[Math.floor(Math.random() * cmds.length)];
+  cmdLabel.textContent = cmd.title || 'Running background command';
+  cmdBody.innerHTML = '';
+
+  // Randomize position
+  const editorBody = document.getElementById('editor-body');
+  const eb = editorBody.getBoundingClientRect();
+  const winW = 480;
+  const winH = 320;
+  // Possible anchors: corners + center variants
+  const positions = [
+    { top: 30,  left: 20 },
+    { top: 30,  right: 20 },
+    { bottom: 30, left: 20 },
+    { bottom: 30, right: 20 },
+    { top: Math.floor(Math.random() * 60) + 20, left: Math.floor(Math.random() * 200) + 20 },
+    { top: Math.floor(Math.random() * 60) + 20, right: Math.floor(Math.random() * 200) + 20 },
+  ];
+  const pos = positions[Math.floor(Math.random() * positions.length)];
+  cmdWin.style.top    = pos.top    !== undefined ? pos.top    + 'px' : '';
+  cmdWin.style.bottom = pos.bottom !== undefined ? pos.bottom + 'px' : '';
+  cmdWin.style.left   = pos.left   !== undefined ? pos.left   + 'px' : '';
+  cmdWin.style.right  = pos.right  !== undefined ? pos.right  + 'px' : '';
+
+  cmdWin.style.display = 'block';
+
+  // Type command line
+  const promptDiv = document.createElement('div');
+  promptDiv.style.color = '#528bff';
+  cmdBody.appendChild(promptDiv);
+  for (const ch of cmd.label) {
+    promptDiv.textContent += ch;
+    await sleep(18);
+  }
+  await sleep(250);
+
+  // Output lines with color
+  const colorMap = { ok: '#3fb950', dim: '#8b949e', wrn: '#e3b341', err: '#f85149' };
+  for (const ln of cmd.lines) {
+    const d = document.createElement('div');
+    d.style.color = colorMap[ln.t] || '#c9d1d9';
+    d.textContent = ln.v;
+    cmdBody.appendChild(d);
+    cmdBody.scrollTop = cmdBody.scrollHeight;
+    await sleep(150 + Math.random() * 200);
+  }
+  await sleep(2600);
+  cmdWin.style.display = 'none';
+  // Reset position style for next time
+  cmdWin.style.top = cmdWin.style.bottom = cmdWin.style.left = cmdWin.style.right = '';
+}
+
+// --- SYNTAX TOKENIZER ---
+// Returns array of {text, cls} from a raw line string
+function tokenizeLine(line) {
+  const tokens = [];
+  let i = 0;
+  const len = line.length;
+
+  // Helper: push token
+  const push = (text, cls) => { if (text) tokens.push({ text, cls }); };
+
+  while (i < len) {
+    // Single-line comment  // ...
+    if (line[i] === '/' && line[i+1] === '/') {
+      push(line.slice(i), 'cm');
+      break;
+    }
+
+    // JSX/HTML comment  {/* ... */}
+    if (line[i] === '{' && line[i+1] === '/' && line[i+2] === '*') {
+      const end = line.indexOf('*/', i + 3);
+      const fin = end === -1 ? len : end + 2;
+      // include trailing }
+      const extra = (end !== -1 && line[fin] === '}') ? fin + 1 : fin;
+      push(line.slice(i, extra), 'cm');
+      i = extra;
+      continue;
+    }
+
+    // Template literal ` ... `
+    if (line[i] === '`') {
+      let j = i + 1;
+      while (j < len && !(line[j] === '`' && line[j-1] !== '\\')) j++;
+      push(line.slice(i, j + 1), 'str');
+      i = j + 1;
+      continue;
+    }
+
+    // Double-quoted string
+    if (line[i] === '"') {
+      let j = i + 1;
+      while (j < len && !(line[j] === '"' && line[j-1] !== '\\')) j++;
+      push(line.slice(i, j + 1), 'str');
+      i = j + 1;
+      continue;
+    }
+
+    // Single-quoted string
+    if (line[i] === "'") {
+      let j = i + 1;
+      while (j < len && !(line[j] === "'" && line[j-1] !== '\\')) j++;
+      push(line.slice(i, j + 1), 'str');
+      i = j + 1;
+      continue;
+    }
+
+    // Number literal
+    if (/[0-9]/.test(line[i]) && (i === 0 || /[\s(:,=[\{]/.test(line[i-1]))) {
+      let j = i;
+      while (j < len && /[0-9._]/.test(line[j])) j++;
+      push(line.slice(i, j), 'num');
+      i = j;
+      continue;
+    }
+
+    // Word (keyword / identifier)
+    if (/[a-zA-Z_$@]/.test(line[i])) {
+      let j = i;
+      while (j < len && /[\w$]/.test(line[j])) j++;
+      const word = line.slice(i, j);
+      const KEYWORDS = new Set([
+        'const','let','var','function','class','return','import','export',
+        'from','default','async','await','new','this','if','else','for',
+        'while','do','switch','case','break','continue','try','catch',
+        'finally','throw','typeof','instanceof','in','of','true','false',
+        'null','undefined','void','static','extends','super','interface',
+        'type','enum','declare','as','keyof','readonly','private','public',
+        'protected','abstract','implements','namespace','module','get','set',
+      ]);
+      const JSX_LIKE = word.startsWith('className') || word === 'style' || word === 'key' || word === 'onClick' || word === 'onChange' || word === 'ref' || word === 'value';
+      if (KEYWORDS.has(word)) push(word, 'kw');
+      else if (/^[A-Z]/.test(word)) push(word, 'typ');  // Types / Components
+      else if (i > 0 && line[i-1] === '.') push(word, 'fn');  // method calls
+      else if (j < len && line[j] === '(') push(word, 'fn');  // function calls
+      else push(word, 'var');
+      i = j;
+      continue;
+    }
+
+    // JSX/HTML tag punctuation  <  />  </x>
+    if (line[i] === '<') {
+      let j = i + 1;
+      if (line[j] === '/') j++;
+      while (j < len && /[\w]/.test(line[j])) j++;
+      if (j > i + 1) {
+        push(line.slice(i, j), 'kw');
+        i = j;
+        continue;
+      }
+    }
+
+    // Everything else: punctuation / operators, output plain
+    push(line[i], '');
+    i++;
+  }
+
+  return tokens;
+}
+
+// ============================================================
+//  REALISM FEATURES
+// ============================================================
+
+// --- INTELLISENSE ---
+const intellisensePool = [
+  [{ ic:'fn',  label:'useState',            type:'React' },
+   { ic:'fn',  label:'useEffect',           type:'React' },
+   { ic:'fn',  label:'useCallback',         type:'React' },
+   { ic:'fn',  label:'useMemo',             type:'React' }],
+  [{ ic:'kw',  label:'async',               type:'keyword' },
+   { ic:'kw',  label:'await',               type:'keyword' },
+   { ic:'fn',  label:'fetchNutrition',      type:'(food: string) => Promise' },
+   { ic:'var', label:'analysisResult',      type:'NutritionData' }],
+  [{ ic:'fn',  label:'supabase.from',       type:'SupabaseClient' },
+   { ic:'fn',  label:'.select',             type:'(cols: string) => Query' },
+   { ic:'fn',  label:'.insert',             type:'(row: object) => Query' },
+   { ic:'fn',  label:'.eq',                 type:'(col, val) => Query' }],
+  [{ ic:'cls', label:'MacroGrid',           type:'React.FC<Props>' },
+   { ic:'cls', label:'FoodCard',            type:'React.FC<Props>' },
+   { ic:'var', label:'macronutrients',      type:'Macronutrient[]' },
+   { ic:'fn',  label:'calcCalories',        type:'(m: Macronutrient) => number' }],
+];
+
+const intEl = document.getElementById('intellisense');
+
+async function showIntelliSense() {
+  const items = intellisensePool[Math.floor(Math.random() * intellisensePool.length)];
+  intEl.innerHTML = '';
+  items.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'is-item' + (idx === 0 ? ' selected' : '');
+    row.innerHTML = `<span class="is-icon ${item.ic}">${item.ic === 'fn' ? 'ƒ' : item.ic === 'kw' ? 'K' : item.ic === 'cls' ? 'C' : '◈'}</span>
+      <span class="is-label">${item.label}</span>
+      <span class="is-type">${item.type}</span>`;
+    intEl.appendChild(row);
+  });
+
+  // Position near current cursor area (middle of editor)
+  const ea = document.getElementById('editor-body');
+  const rect = ea.getBoundingClientRect();
+  intEl.style.top  = (80 + Math.random() * 160) + 'px';
+  intEl.style.left = (40 + Math.random() * 80) + 'px';
+  intEl.style.display = 'block';
+
+  // Simulate selection moving down
+  let sel = 0;
+  for (let i = 0; i < items.length; i++) {
+    await sleep(320);
+    [...intEl.querySelectorAll('.is-item')].forEach((el, j) => el.classList.toggle('selected', j === i));
+  }
+  await sleep(400);
+  intEl.style.display = 'none';
+}
+
+// --- COPILOT GHOST TEXT ---
+const copilotSuggestions = [
+  '  // Calculate BMI and store result in supabase',
+  '  return data.filter(item => item.calories > 0)',
+  '  const { data, error } = await supabase.from(\'meals\').select(\'*\')',
+  '  setLoading(false); setResult(parsed);',
+  '  throw new Error(`Unexpected response: ${res.status}`)',
+];
+
+// --- QUICK OPEN ---
+const qoEl = document.getElementById('quick-open');
+const qoInput = document.getElementById('qo-input');
+const qoList = document.getElementById('qo-list');
+
+const allProjectFiles = [
+  { name: 'App.tsx', path: 'src/App.tsx', ic: 'tsx' },
+  { name: 'index.tsx', path: 'src/index.tsx', ic: 'tsx' },
+  { name: 'main.ts', path: 'src/main.ts', ic: 'ts' },
+  { name: 'supabase.ts', path: 'src/lib/supabase.ts', ic: 'ts' },
+  { name: 'calorie.ts', path: 'src/lib/calorie.ts', ic: 'ts' },
+  { name: 'types.ts', path: 'src/lib/types.ts', ic: 'ts' },
+  { name: 'useAnalysis.ts', path: 'src/hooks/useAnalysis.ts', ic: 'ts' },
+  { name: 'useAuth.ts', path: 'src/hooks/useAuth.ts', ic: 'ts' },
+  { name: 'MacroGrid.tsx', path: 'src/components/MacroGrid.tsx', ic: 'tsx' },
+  { name: 'FoodCard.tsx', path: 'src/components/FoodCard.tsx', ic: 'tsx' },
+  { name: 'index.css', path: 'src/index.css', ic: 'css' },
+  { name: 'vite.config.ts', path: 'vite.config.ts', ic: 'cfg' },
+  { name: 'package.json', path: 'package.json', ic: 'json' },
+  { name: 'README.md', path: 'README.md', ic: 'md' },
+];
+
+async function showQuickOpen() {
+  qoEl.style.display = 'block';
+  qoInput.textContent = '';
+  qoList.innerHTML = '';
+  
+  // Seed initial list
+  allProjectFiles.forEach(f => {
+    const item = document.createElement('div');
+    item.className = 'qo-item';
+    item.innerHTML = `<span class="fi fi-${f.ic}"></span><span class="qo-name">${f.name}</span><span class="qo-path">${f.path}</span>`;
+    qoList.appendChild(item);
+  });
+
+  const query = ['a','u','t','h']; // Simulate typing "auth"
+  for (const ch of query) {
+    await sleep(Math.random() * 100 + 50);
+    qoInput.textContent += ch;
+    // Filter
+    const filter = qoInput.textContent.toLowerCase();
+    [...qoList.children].forEach(el => {
+      const name = el.querySelector('.qo-name').textContent.toLowerCase();
+      el.style.display = name.includes(filter) ? 'flex' : 'none';
+    });
+  }
+
+  await sleep(400);
+  // Highlight first match
+  const match = [...qoList.children].find(el => el.style.display !== 'none');
+  if (match) {
+    match.classList.add('selected');
+    await sleep(600);
+    // Simulate open
+    const targetName = match.querySelector('.qo-name').textContent;
+    document.getElementById('bc-file').textContent = targetName;
+    document.getElementById('tab-main').textContent = '📄 ' + targetName;
+  }
+
+  await sleep(200);
+  qoEl.style.display = 'none';
+}
+
+async function showCopilot(lineDiv) {
+
+  if (!lineDiv) return;
+  const ghost = document.createElement('span');
+  ghost.className = 'ghost-text';
+  ghost.textContent = copilotSuggestions[Math.floor(Math.random() * copilotSuggestions.length)];
+  lineDiv.appendChild(ghost);
+  await sleep(1800 + Math.random() * 800);
+  ghost.remove();
+}
+
+// --- TOAST NOTIFICATION ---
+const toastMessages = [
+  { type: 'ok',   title: 'ESLint',      body: '0 errors, 0 warnings found.' },
+  { type: 'ok',   title: 'Prettier',    body: 'Document formatted successfully.' },
+  { type: 'warn', title: 'TypeScript',  body: '1 warning: possibly undefined value' },
+  { type: 'ok',   title: 'Vite',       body: 'HMR update applied in 34ms.' },
+  { type: 'ok',   title: 'Git',         body: 'Pushed to origin/main successfully.' },
+  { type: 'ok',   title: 'Supabase',   body: 'Real-time subscription connected.' },
+  { type: 'warn', title: 'Bundle Size', body: 'dist/index.js exceeds 500kb limit' },
+  { type: 'ok',   title: 'Test Suite',  body: 'All 12 tests passed in 1.8s.' },
+];
+const toastContainer = document.getElementById('toast-container');
+
+async function showToast() {
+  const msg = toastMessages[Math.floor(Math.random() * toastMessages.length)];
+  const el = document.createElement('div');
+  el.className = `toast ${msg.type}`;
+  el.innerHTML = `<div class="toast-title">${msg.title}</div><div class="toast-body">${msg.body}</div>`;
+  toastContainer.appendChild(el);
+  await sleep(3500);
+  el.style.opacity = '0';
+  await sleep(450);
+  el.remove();
+}
+
+// --- TOOL WINDOWS ---
+const toolEl = document.getElementById('tool-win');
+const twBody = document.getElementById('tw-body');
+const twLabel = document.getElementById('tw-label');
+
+const toolTypes = [
+  {
+    name: 'Postman | API Debugger',
+    render: () => {
+      return `
+        <div style="margin-bottom:10px;"><span class="tw-api-method">POST</span> <span class="tw-api-url">/api/v1/analyze/food</span></div>
+        <div style="color:#888;">Headers: Authorization: Bearer eyJhbGci...</div>
+        <div style="margin-top:12px; color:#bbb;">Body:</div>
+        <div style="background:#0c0c0c; padding:8px; border-radius:4px; margin-top:4px;">
+          {<br>
+          &nbsp;&nbsp;"<span class="tw-json-key">imageUrl</span>": "<span class="tw-json-val">s3://bucket/temp_99.jpg</span>",<br>
+          &nbsp;&nbsp;"<span class="tw-json-key">userId</span>": "<span class="tw-json-val">uuid-8892-xx</span>"<br>
+          }
+        </div>
+        <div style="margin-top:10px; color:#3fb950;">✔ 200 OK (142ms)</div>
+      `;
+    }
+  },
+  {
+    name: 'DBeaver | MySQL Viewer',
+    render: () => {
+      return `
+        <div style="margin-bottom:8px; color:#aaa;">Table: users_food_logs</div>
+        <table class="tw-db-table">
+          <tr><th>ID</th><th>Food</th><th>Kcal</th><th>Type</th></tr>
+          <tr><td>102</td><td>Chicken Salad</td><td>340</td><td>Lunch</td></tr>
+          <tr><td>103</td><td>Black Coffee</td><td>5</td><td>Drink</td></tr>
+          <tr><td>104</td><td>Greek Yogurt</td><td>150</td><td>Snack</td></tr>
+        </table>
+        <div style="margin-top:6px; font-size:10px; color:#666;">Row count: 2,841 | Latency: 4ms</div>
+      `;
+    }
+  },
+  {
+    name: 'Activity Monitor | System Resources',
+    render: () => {
+      let bars = '';
+      for(let i=0; i<16; i++) {
+        bars += `<div class="tw-mon-bar" style="animation-delay:${i*0.1}s; height:${20+Math.random()*60}%"></div>`;
+      }
+      return `
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:#888;">
+          <span>CPU: 42%</span> <span>MEM: 14.2GB / 32GB</span>
+        </div>
+        <div class="tw-mon-graph">${bars}</div>
+        <div style="margin-top:10px; color:#528bff; font-size:11px;">Process: crazy-work@node18.x (PID: 8812)</div>
+      `;
+    }
+  }
+];
+
+async function showToolWindow() {
+  const tool = toolTypes[Math.floor(Math.random() * toolTypes.length)];
+  twLabel.textContent = tool.name;
+  twBody.innerHTML = tool.render();
+  
+  // Random position but avoid CMD overlap
+  toolEl.style.top = (150 + Math.random() * 200) + 'px';
+  toolEl.style.left = (50 + Math.random() * 150) + 'px';
+  toolEl.style.display = 'block';
+  
+  await sleep(8000 + Math.random() * 4000);
+  toolEl.style.display = 'none';
+}
+
+// --- GIT GUTTER BARS ---
+function addGutter(numDiv) {
+  const r = Math.random();
+  if (r < 0.35) {
+    const g = document.createElement('span');
+    g.className = r < 0.2 ? 'gutter-add' : 'gutter-mod';
+    g.textContent = r < 0.2 ? '▎' : '▎';
+    numDiv.prepend(g);
+  }
+}
+
+// --- MINIMAP ---
+const mmCanvas = document.getElementById('minimap-canvas');
+function addMinimapLine(tokens) {
+  const row = document.createElement('div');
+  row.className = 'mm-line';
+  const firstCls = tokens.find(t => t.cls)?.cls;
+  const colorMap = {
+    kw: '#569cd6', fn: '#dcdcaa', str: '#ce9178',
+    cm: '#6a9955', num: '#b5cea8', typ: '#4ec9b0', var: '#9cdcfe',
+  };
+  const base = colorMap[firstCls] || '#4e4e4e';
+  const indent = tokens[0]?.text.match(/^ +/)?.[0]?.length || 0;
+  row.style.marginLeft = Math.min(indent * 1.5, 24) + 'px';
+  row.style.width = Math.max(16, Math.min(58 - indent * 1.5, 20 + Math.random() * 30)) + 'px';
+  row.style.background = base;
+  mmCanvas.appendChild(row);
+  mmCanvas.scrollTop = mmCanvas.scrollHeight;
+  if (mmCanvas.children.length > 500) mmCanvas.removeChild(mmCanvas.firstChild);
+}
+
+// --- SIGNATURE TOOLTIP ---
+const sigEl = document.getElementById('sig-tooltip');
+const sigPool = [
+  { html: '<span class="sig-name">useState</span>(<span class="sig-act sig-param">initialState: <span class="sig-type">S</span></span>): [<span class="sig-type">S</span>, Dispatch&lt;SetStateAction&lt;<span class="sig-type">S</span>&gt;&gt;]<br><span class="sig-doc">// Returns a stateful value, and a function to update it.</span>' },
+  { html: '<span class="sig-name">useEffect</span>(<span class="sig-act sig-param">effect: EffectCallback</span>, deps?: DependencyList): <span class="sig-type">void</span><br><span class="sig-doc">// Accepts a function that contains imperative, possibly effectful code.</span>' },
+  { html: '<span class="sig-name">supabase.from</span>(<span class="sig-act sig-param">table: <span class="sig-type">string</span></span>): PostgrestQueryBuilder<br><span class="sig-doc">// Perform a SELECT query on the table or view.</span>' },
+  { html: '<span class="sig-name">fetch</span>(<span class="sig-act sig-param">input: RequestInfo</span>, init?: RequestInit): <span class="sig-type">Promise&lt;Response&gt;</span><br><span class="sig-doc">// Starts the process of fetching a resource from the network.</span>' },
+  { html: '<span class="sig-name">calcCalories</span>(<span class="sig-act sig-param">protein: <span class="sig-type">number</span></span>, carbs: <span class="sig-type">number</span>, fat: <span class="sig-type">number</span>): <span class="sig-type">number</span><br><span class="sig-doc">// Returns total kcal: protein×4 + carbs×4 + fat×9</span>' },
+];
+async function showSignature() {
+  const sig = sigPool[Math.floor(Math.random() * sigPool.length)];
+  sigEl.innerHTML = sig.html;
+  sigEl.style.top  = (40 + Math.random() * 80) + 'px';
+  sigEl.style.left = (60 + Math.random() * 60) + 'px';
+  sigEl.style.display = 'block';
+  await sleep(2200 + Math.random() * 600);
+  sigEl.style.display = 'none';
+}
+
+// --- ERROR SQUIGGLE + QUICK FIX ---
+const qfEl = document.getElementById('quickfix');
+const qfMessages = [
+  "Add missing type annotation",
+  "Import 'NutritionData' from './lib/types'",
+  "Convert to optional chaining: foo?.bar",
+  "Add 'await' to async call",
+  "Wrap in try/catch block",
+];
+async function showQuickFix(lineDiv) {
+  if (!lineDiv || lineDiv.children.length < 3) return;
+  const spans = [...lineDiv.querySelectorAll('span:not(.cursor):not(.ghost-text)')];
+  if (spans.length < 2) return;
+  const target = spans[Math.floor(Math.random() * spans.length)];
+  target.classList.add('sq-err');
+  qfEl.style.display = 'block';
+  qfEl.style.top  = (lineDiv.offsetTop + 2) + 'px';
+  qfEl.style.left = '70px';
+  qfEl.innerHTML = '💡 ' + qfMessages[Math.floor(Math.random() * qfMessages.length)];
+  await sleep(2400);
+  qfEl.style.display = 'none';
+  target.classList.remove('sq-err');
+}
+
+// --- PROGRESS BAR ---
+const progBar  = document.getElementById('progress-bar');
+const progFill = document.getElementById('progress-fill');
+async function showProgressBar() {
+  progBar.style.display = 'block';
+  progFill.style.transition = 'none';
+  progFill.style.width = '0%';
+  await sleep(30);
+  const stages = [15, 35, 60, 78, 92, 100];
+  for (const pct of stages) {
+    progFill.style.transition = `width ${0.2 + Math.random() * 0.4}s ease`;
+    progFill.style.width = pct + '%';
+    await sleep(200 + Math.random() * 350);
+  }
+  await sleep(300);
+  progBar.style.display = 'none';
+  progFill.style.width = '0%';
+}
+
+// --- TYPING ENGINE (with syntax highlighting + realism) ---
+async function typeSnippet(snippet) {
+  // Mark tab as unsaved
+  const tabEl = document.getElementById('tab-main');
+  tabEl.textContent = '● ' + snippet.tab;
+
+  document.getElementById('tf-App').classList.remove('active');
+  document.getElementById('tf-vite').classList.remove('active');
+  document.getElementById('tf-main').classList.remove('active');
+  const sideEl = document.getElementById(snippet.sideId);
+  if (sideEl) sideEl.classList.add('active');
+  document.getElementById('bc-file').textContent = snippet.bc;
+
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+
+  let prevLineDiv = null;
+  let lineIdx = 0;
+
+  for (const rawLine of snippet.lines) {
+    // Remove active highlight from previous line
+    if (prevLineDiv) prevLineDiv.classList.remove('code-line-active');
+
+    // line number + gutter
+    const numDiv = document.createElement('div');
+    numDiv.textContent = lineCount;
+    addGutter(numDiv);
+    lineNums.appendChild(numDiv);
+
+    const lineDiv = document.createElement('div');
+    lineDiv.classList.add('code-line-active');
+    codeArea.appendChild(lineDiv);
+    prevLineDiv = lineDiv;
+
+    const tokens = tokenizeLine(rawLine);
+    addMinimapLine(tokens);
+
+    let charCount = 0;
+    for (const { text, cls } of tokens) {
+      for (const ch of text) {
+        const span = document.createElement('span');
+        if (cls) span.className = cls;
+        span.textContent = ch;
+        lineDiv.appendChild(span);
+        lineDiv.appendChild(cursor);
+        codeArea.scrollTop = codeArea.scrollHeight;
+        updateLn();
+        charCount++;
+
+        // Trigger IntelliSense randomly after a word
+        if (charCount === 6 && Math.random() < 0.25) {
+          showIntelliSense();
+        }
+        await sleep(Math.random() * 22 + 8);
+      }
+    }
+
+    // Copilot ghost text: random chance after finishing a line
+    if (rawLine.trim().length > 4 && Math.random() < 0.18) {
+      await showCopilot(lineDiv);
+    }
+
+    // Signature tooltip: random
+    if (rawLine.includes('(') && Math.random() < 0.15) {
+      showSignature();
+    }
+
+    // Error squiggle + quick fix: rare
+    if (rawLine.trim().length > 8 && Math.random() < 0.08) {
+      showQuickFix(lineDiv);
+    }
+
+    lineCount++;
+    lineIdx++;
+    await sleep(60);
+  }
+
+  // Mark tab as saved after snippet done
+  await sleep(600);
+  tabEl.textContent = snippet.tab;
+}
+
+
+// ============================================================
+//  MAIN
+// ============================================================
+async function main() {
+  // Seed terminal with initial output burst
+  const seedLines = [
+    ['dim', '> crazy-work — Antigravity v4.2.0'],
+    ['inf', '> npx -y http-server ./ -p 5500'],
+    ['ok',  'Starting up http-server, serving ./'],
+    ['ok',  'Available on: http://127.0.0.1:5500'],
+    ['dim', '---'],
+    ['inf', '> node scripts/dev-watch.js'],
+    ['cmd', '[nodemon] starting `node server.js`'],
+    ['ok',  '[nodemon] watching: src/**/*'],
+    ['inf', '> Checking TypeScript compiler...'],
+    ['ok',  'tsc: No errors found in 24 files.'],
+    ['inf', '> Loading environment variables from .env.local'],
+    ['ok',  'VITE_SUPABASE_URL — loaded'],
+    ['ok',  'VITE_SUPABASE_ANON_KEY — loaded'],
+    ['inf', '> vite v5.2.0 dev server running'],
+    ['ok',  'Local:   http://localhost:5173/'],
+    ['ok',  'Network: http://192.168.1.5:5173/'],
+    ['dim', '---'],
+  ];
+  for (const [cls, txt] of seedLines) {
+    addTerm(cls, txt);
+    await sleep(60);
+  }
+
+  // Status check every 1.2 seconds (faster = denser log)
+  setInterval(() => {
+    const t = termLines[termIdx % termLines.length];
+    addTerm(t.c, t.t);
+    termIdx++;
+  }, 1200);
+
+  // CMD popup every ~18-28s
+  (async function cmdLoop() {
+    while (true) {
+      await sleep(18000 + Math.random() * 10000);
+      showCmd();
+    }
+  })();
+
+  // Toast notifications every ~10-18s
+  (async function toastLoop() {
+    await sleep(8000);
+    while (true) {
+      showToast();
+      await sleep(10000 + Math.random() * 8000);
+    }
+  })();
+
+  // Progress bar every ~25-40s (simulates HMR / build)
+  (async function progressLoop() {
+    await sleep(12000);
+    while (true) {
+      showProgressBar();
+      await sleep(25000 + Math.random() * 15000);
+    }
+  })();
+
+  // Tool windows every ~22-35s
+  (async function toolLoop() {
+    await sleep(15000);
+    while (true) {
+      showToolWindow();
+      await sleep(22000 + Math.random() * 13000);
+    }
+  })();
+
+  // Quick Open (Ctrl+P) every ~30-50s
+  (async function qoLoop() {
+    await sleep(20000);
+    while (true) {
+      await showQuickOpen();
+      await sleep(30000 + Math.random() * 20000);
+    }
+  })();
+
+
+  // Code typing loop
+  while (true) {
+    const snippet = snippets[snippetIdx % snippets.length];
+    snippetIdx++;
+    await typeSnippet(snippet);
+    await sleep(2500);
+
+    // Reset if too many lines
+    if (lineCount > 1400) {
+      codeArea.innerHTML = '';
+      lineNums.innerHTML = '';
+      lineCount = 1109;
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', main);
+</script>
+</body>
+</html>
